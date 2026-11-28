@@ -78,6 +78,16 @@ th,td{padding:10px;border:1px solid #dce5de;text-align:center}
 th{background:var(--light);color:var(--green)}
 footer{text-align:center;padding:22px;color:var(--muted);font-size:13px}
 .hidden{display:none!important}
+
+#gamesCity{border:2px solid #e9b85b;background:linear-gradient(145deg,#fffdf6,#ffffff)}
+#gamesArea{background:#fffaf0;border-color:#f1dfb6}
+#gameQuestion{display:block;font-size:25px;font-weight:bold;color:var(--green);padding:8px}
+#gameChoices button{min-height:52px;background:#218467}
+#gameChoices button:disabled{opacity:.75}
+
+#championshipPanel{background:#fffdf6;border:1px solid #ead7a7}
+#championshipPanel input{margin-bottom:8px}
+#championshipChoices button{min-height:50px}
 </style>
 </head>
 <body>
@@ -126,6 +136,67 @@ footer{text-align:center;padding:22px;color:var(--muted);font-size:13px}
     <div class="actions">
       <button id="startBtn">ابدئي التعلم 🚀</button>
     </div>
+  </section>
+
+
+  <section class="card" id="gamesCity">
+    <h2>🎮 مدينة ألعاب الرياضيات</h2>
+    <p>استمتعي بتحديات رياضية قصيرة، واختاري اللعبة التي تحبينها. الألعاب مستقلة عن الدروس ولا تؤثر في سجل نتائج الطالبات.</p>
+    <div class="actions">
+      <button type="button" id="openGamesBtn" class="gold">دخول مدينة الألعاب 🎯</button>
+    </div>
+    <div id="gamesArea" class="lesson-box hidden">
+      <div class="actions" style="margin-top:0;margin-bottom:12px">
+        <button type="button" id="multiplicationGameBtn" class="gold">🎯 تحدي جدول الضرب</button>
+        <button type="button" id="quickMathGameBtn" class="secondary">⚡ الحساب السريع</button>
+        <button type="button" id="numberRiddleGameBtn" class="secondary">🧩 لغز العدد</button>
+        <button type="button" id="speedGameBtn" class="secondary">⏱️ تحدي السرعة</button>
+        <button type="button" id="trueFalseGameBtn" class="secondary">✅❌ صح أم خطأ؟</button>
+        <button type="button" id="mathDetectiveGameBtn" class="secondary">🔍 محقق الرياضيات</button>
+      </div>
+
+      <h3 id="gameTitle">تحدي الحساب السريع</h3>
+      <p id="gameInstructions">أجيبي عن السؤال لتحصلي على نقطة.</p>
+      <p id="gameTimer" class="badge hidden" aria-live="polite">الوقت المتبقي: ٣٠ ثانية</p>
+      <div class="stat"><span id="gameQuestion">استعدّي!</span><strong id="gameScore">٠</strong><span class="hint">النقاط</span></div>
+      <div id="gameChoices" class="grid" style="margin-top:12px"></div>
+      <p id="gameFeedback" class="feedback hidden" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" id="nextGameQuestionBtn" class="secondary hidden">السؤال التالي</button>
+        <button type="button" id="closeGamesBtn" class="secondary">العودة للمنصة</button>
+      </div>
+    </div>
+      <section class="card hidden" id="championshipPanel">
+        <h3>🏆 بطولة الرياضيات</h3>
+        <p>تحدٍّ من ٥ أسئلة حسب الصف المختار. اكتبي اسم الطالبة وابدئي المنافسة!</p>
+        <label for="championStudentName">اسم الطالبة</label>
+        <input id="championStudentName" type="text" placeholder="اكتبي اسم الطالبة">
+        <div class="actions">
+          <button type="button" id="startChampionshipBtn" class="gold">ابدئي البطولة 🏆</button>
+        </div>
+        <p class="hint">يعرض سجل البطولة المحفوظ على هذا الجهاز، وتُرسل نتيجة بطولة الرياضيات فقط إلى Google Sheets.</p>
+        <div id="championshipBoard" class="hidden">
+          <p id="championshipPrompt" class="lesson-box" style="font-size:22px;font-weight:bold;text-align:center"></p>
+          <div class="stat">
+            <span id="championshipQuestion">السؤال ١ من ٥</span>
+            <strong id="championshipScore">٠</strong>
+            <span class="hint">النقاط</span>
+          </div>
+          <div id="championshipChoices" class="grid" style="margin-top:12px"></div>
+          <p id="championshipFeedback" class="feedback hidden" aria-live="polite"></p>
+          <div class="actions">
+            <button type="button" id="championshipNextBtn" class="secondary hidden">السؤال التالي</button>
+          </div>
+        </div>
+        <div id="championshipFinal" class="feedback success hidden" aria-live="polite"></div>
+        <h3 style="margin-top:16px">⭐ سجل البطلات على هذا الجهاز</h3>
+        <div class="table-wrap">
+          <table style="min-width:420px">
+            <thead><tr><th>الطالبة</th><th>الصف</th><th>النقاط</th><th>النتيجة</th></tr></thead>
+            <tbody id="championshipResults"></tbody>
+          </table>
+        </div>
+      </section>
   </section>
 
   <section id="lessonArea" class="card hidden">
@@ -519,6 +590,413 @@ $("exportBtn").addEventListener("click",()=>{
   a.href=url;a.download="نتائج_الرياضيات_في_حياتنا.csv";
   a.click();URL.revokeObjectURL(url);
 });
+
+
+// مدينة الألعاب: مستقلة تمامًا عن الاختبارات وسجل Google Sheets.
+let speedTimer = null;
+let speedSeconds = 30;
+let speedModeActive = false;
+function stopSpeedTimer(){
+  if(speedTimer !== null){ clearInterval(speedTimer); speedTimer = null; }
+  speedModeActive = false;
+}
+function updateSpeedTimer(){
+  $("gameTimer").textContent = "الوقت المتبقي: " + toArabicDigits(speedSeconds) + " ثانية";
+}
+const gameBank = {
+  2: [
+    {q:"ما قيمة الرقم ٤ في العدد ٤٧؟", o:["٤ عشرات","٤ آحاد","٧ عشرات"], a:0},
+    {q:"ما ناتج ٢٨ + ١٥؟", o:["٤٣","٤٢","٣٣"], a:0},
+    {q:"ما ناتج ٥٢ - ٢٦؟", o:["٢٦","٣٦","٢٤"], a:0},
+    {q:"أكملي النمط: ١٢، ١٤، ١٦، ...", o:["١٧","١٨","٢٠"], a:1},
+    {q:"يبين جدول أن عدد الكتب المقروءة: سارة ٣، نورة ٥، ريم ٢. من قرأت أكثر؟", o:["سارة","نورة","ريم"], a:1},
+    {q:"في سلة ٢٤ تفاحة، أضيفت ١٨ تفاحة. كم أصبح العدد؟", o:["٤٢","٣٢","٤٤"], a:0},
+    {q:"مع المعلمة ٦٣ بطاقة، وزعت ٢٧ بطاقة. كم بطاقة بقيت؟", o:["٣٦","٤٦","٣٤"], a:0},
+    {q:"أي عدد يتكون من ٥ عشرات و٣ آحاد؟", o:["٣٥","٥٣","٥٠٣"], a:1}
+  ],
+  5: [
+    {q:"ما قيمة الرقم ٧ في العدد ٤٧٢٬٣١٥؟", o:["٧٠٬٠٠٠","٧٬٠٠٠","٧٠٠"], a:0},
+    {q:"ما ناتج ٣٤٬٥٦٧ + ٢١٬٤٣٢؟", o:["٥٥٬٩٩٩","٥٦٬٠٠٩","٥٤٬٩٩٩"], a:0},
+    {q:"ما ناتج ٨٠٬٠٠٠ - ٢٦٬٥٠٠؟", o:["٥٣٬٥٠٠","٥٤٬٥٠٠","٥٢٬٥٠٠"], a:0},
+    {q:"ما ناتج ٢٤ × ٦؟", o:["١٤٤","١٣٤","١٥٤"], a:0},
+    {q:"ما ناتج ١٦٨ ÷ ١٢؟", o:["١٢","١٤","١٦"], a:1},
+    {q:"إذا كان س + ٢٧ = ٦٠، فما قيمة س؟", o:["٣٣","٣٧","٤٣"], a:0},
+    {q:"أي كسر يكافئ ١/٢؟", o:["٢/٤","١/٣","٣/٤"], a:0},
+    {q:"أي الكسرين أكبر؟", o:["٣/٤","١/٤","متساويان"], a:0}
+  ]
+};
+let gameQuestions = [], gameIndex = 0, gamePoints = 0, gameLocked = false, gameModeTitle = "تحدي الحساب السريع";
+let gameResultSaved = false;
+function sendGameResult(name, grade, game, score, total){
+  const safeTotal = Number(total) || 0;
+  const safeScore = Number(score) || 0;
+  const row = {
+    type: "game",
+    name: String(name || "").trim().slice(0,100),
+    grade: String(grade || ""),
+    game: String(game || ""),
+    score: safeScore,
+    total: safeTotal,
+    percent: safeTotal ? Math.round(safeScore / safeTotal * 100) : 0,
+    date: new Date().toLocaleString("ar-SA")
+  };
+  fetch(RESULTS_SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {"Content-Type": "text/plain;charset=utf-8"},
+    body: JSON.stringify(row)
+  }).catch(() => {});
+}
+function startMathGame(){
+  gameResultSaved = false;
+  stopSpeedTimer(); $("gameTimer").classList.add("hidden");
+  gameModeTitle = "تحدي الحساب السريع";
+  const grade = $("grade").value === "2" ? "2" : "5";
+  gameQuestions = gameBank[grade].slice().sort(()=>Math.random()-.5);
+  gameIndex = 0; gamePoints = 0;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  showGameQuestion();
+}
+function startNumberRiddleGame(){
+  gameResultSaved = false;
+  stopSpeedTimer(); $("gameTimer").classList.add("hidden");
+  const grade = $("grade").value === "2" ? "2" : "5";
+  gameModeTitle = "لغز العدد 🧩";
+  const riddles = {
+    2: [
+      {q:"أنا عدد فيه ٦ عشرات و٢ آحاد، فمن أنا؟",o:["٢٦","٦٢","٦٠٢"],a:1},
+      {q:"إذا أضفتُ ١٧ إلى ٢٥، فما الناتج؟",o:["٤٢","٣٢","٤٤"],a:0},
+      {q:"أنا عدد إذا طرحتَ مني ١٨ أصبح ٢٤، فمن أنا؟",o:["٤٢","٤٤","٤٦"],a:0},
+      {q:"أكمل النمط: ٣، ٦، ٩، ...",o:["١١","١٢","١٣"],a:1},
+      {q:"في جدول: التفاح ٤، البرتقال ٧، الموز ٣. ما الفاكهة الأكثر؟",o:["التفاح","البرتقال","الموز"],a:1},
+      {q:"عدد مكوّن من ٤ عشرات و٥ آحاد، فمن أنا؟",o:["٥٤","٤٥","٤٠٥"],a:1}
+    ],
+    5: [
+      {q:"أنا عدد مكوّن من ٥ مئات و٣ عشرات و٦ آحاد، فمن أنا؟",o:["٥٦٣","٥٣٦","٦٣٥"],a:1},
+      {q:"إذا كان س + ٢٨ = ٦٥، فما قيمة س؟",o:["٣٧","٣٨","٤٧"],a:0},
+      {q:"أنا عدد إذا ضُربتُ في ٧ كان الناتج ٨٤، فمن أنا؟",o:["١٠","١٢","١٤"],a:1},
+      {q:"ما العدد التالي في النمط: ٦، ١٢، ٢٤، ...؟",o:["٣٠","٣٦","٤٨"],a:2},
+      {q:"أنا كسر يساوي نصف الواحد الصحيح، فمن أنا؟",o:["١/٢","١/٣","١/٤"],a:0},
+      {q:"أنا عدد إذا قسمتني على ٦ كان الناتج ١٤، فمن أنا؟",o:["٧٢","٨٤","٩٤"],a:1}
+    ]
+  };
+  gameQuestions = riddles[grade].slice().sort(()=>Math.random()-.5);
+  gameIndex = 0; gamePoints = 0;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  showGameQuestion();
+}
+function startMultiplicationGame(){
+  gameResultSaved = false;
+  stopSpeedTimer(); $("gameTimer").classList.add("hidden");
+  const grade = $("grade").value === "2" ? "2" : "5";
+  if(grade === "2"){
+    startMathGame();
+    return;
+  }
+  gameModeTitle = "تحدي جدول الضرب";
+  gameQuestions = [
+    {q:"٧ × ٨ = ؟",o:["٥٤","٥٦","٦٤"],a:1},
+    {q:"٩ × ٦ = ؟",o:["٤٥","٥٤","٦٣"],a:1},
+    {q:"١٢ × ٤ = ؟",o:["٤٨","٤٤","٥٢"],a:0},
+    {q:"٨ × ٨ = ؟",o:["٦٤","٥٦","٧٢"],a:0},
+    {q:"١١ × ٧ = ؟",o:["٧٧","٧١","٨٧"],a:0},
+    {q:"١٢ × ٩ = ؟",o:["٩٨","١٠٨","١١٨"],a:1},
+    {q:"٦ × ٧ = ؟",o:["٤٢","٤٨","٣٦"],a:0}
+  ];
+  gameQuestions = gameQuestions.slice().sort(()=>Math.random()-.5);
+  gameIndex = 0; gamePoints = 0;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  showGameQuestion();
+}
+function startTrueFalseGame(){
+  gameResultSaved = false;
+  stopSpeedTimer();
+  $("gameTimer").classList.add("hidden");
+  const grade = $("grade").value === "2" ? "2" : "5";
+  gameModeTitle = "صح أم خطأ؟ ✅❌";
+  const statements = {
+    2: [
+      {q:"٣٦ + ٢٧ = ٦٣",o:["صح","خطأ"],a:0},
+      {q:"٧٤ - ٣٢ = ٤٢",o:["صح","خطأ"],a:0},
+      {q:"في العدد ٥٨، الرقم ٥ في منزلة العشرات",o:["صح","خطأ"],a:0},
+      {q:"النمط ٢، ٤، ٦، ٨ يزداد بمقدار ٢",o:["صح","خطأ"],a:0},
+      {q:"إذا كان عدد الأقلام في جدول: الأحمر ٦ والأزرق ٣، فالأحمر أكثر",o:["صح","خطأ"],a:0},
+      {q:"٤٥ - ١٩ = ٢٦",o:["صح","خطأ"],a:0}
+    ],
+    5: [
+      {q:"قيمة الرقم ٨ في العدد ٣٨٢٬٤١٠ هي ٨٠٬٠٠٠",o:["صح","خطأ"],a:0},
+      {q:"٢٥٬٦٠٠ + ١٤٬٣٠٠ = ٣٩٬٩٠٠",o:["صح","خطأ"],a:0},
+      {q:"١٠٠ - ٣٧ = ٦٣",o:["صح","خطأ"],a:0},
+      {q:"٩ × ٧ = ٦٣",o:["صح","خطأ"],a:0},
+      {q:"١٢٠ ÷ ١٠ = ١٢",o:["صح","خطأ"],a:0},
+      {q:"إذا كان س + ١٥ = ٣٠ فإن س = ٢٠",o:["صح","خطأ"],a:1},
+      {q:"٢/٤ يكافئ ١/٢",o:["صح","خطأ"],a:0}
+    ]
+  };
+  gameQuestions = statements[grade].slice().sort(()=>Math.random()-.5);
+  gameIndex = 0;
+  gamePoints = 0;
+  gameLocked = false;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  $("gameTitle").textContent = gameModeTitle;
+  showGameQuestion();
+}
+function startSpeedGame(){
+  gameResultSaved = false;
+  stopSpeedTimer();
+  const grade = $("grade").value === "2" ? "2" : "5";
+  gameModeTitle = "تحدي السرعة ⏱️";
+  gameQuestions = gameBank[grade].slice().sort(()=>Math.random()-.5);
+  gameIndex = 0; gamePoints = 0; speedSeconds = 30; speedModeActive = true;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  $("gameTimer").classList.remove("hidden");
+  updateSpeedTimer();
+  showGameQuestion();
+  speedTimer = setInterval(()=>{
+    speedSeconds--;
+    updateSpeedTimer();
+    if(speedSeconds <= 0){
+      stopSpeedTimer();
+      gameIndex = gameQuestions.length;
+      showGameQuestion();
+      $("gameTitle").textContent = "انتهى الوقت! ⏰";
+      $("gameFeedback").textContent = "أحسنتِ المحاولة! نتيجتكِ " + toArabicDigits(gamePoints) + " من " + toArabicDigits(gameQuestions.length) + " نقاط.";
+      $("gameFeedback").className = "feedback success";
+    }
+  },1000);
+}
+function toArabicDigits(value){
+  return String(value).replace(/[0-9]/g, digit => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+}
+function showGameQuestion(){
+  if(gameIndex >= gameQuestions.length){
+    if(speedModeActive) stopSpeedTimer();
+    // الألعاب العادية تدريب فقط؛ لا تُرسل أي بيانات إلى Google Sheets.
+    gameResultSaved = true;
+    $("gameTitle").textContent = "أحسنتِ! انتهى التحدي 🎉";
+    $("gameQuestion").textContent = "حصلتِ على " + toArabicDigits(gamePoints) + " من " + toArabicDigits(gameQuestions.length);
+    $("gameChoices").innerHTML = "";
+    $("nextGameQuestionBtn").classList.add("hidden");
+    $("gameFeedback").textContent = "يمكنكِ اللعب مرة أخرى متى أحببتِ.";
+    $("gameFeedback").className = "feedback success";
+    return;
+  }
+  const q = gameQuestions[gameIndex];
+  gameLocked = false;
+  $("gameTitle").textContent = gameModeTitle;
+  $("gameQuestion").textContent = q.q;
+  $("gameChoices").innerHTML = "";
+  $("gameFeedback").classList.add("hidden");
+  $("nextGameQuestionBtn").classList.add("hidden");
+  q.o.forEach((choice, i)=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = choice;
+    b.addEventListener("click", ()=>{
+      if(gameLocked) return;
+      gameLocked = true;
+      if(i === q.a){
+        gamePoints++;
+        $("gameScore").textContent = toArabicDigits(gamePoints);
+        $("gameFeedback").textContent = "إجابة صحيحة! رائعة يا بطلة 🌟";
+        $("gameFeedback").className = "feedback success";
+      } else {
+        $("gameFeedback").textContent = "محاولة جميلة! الإجابة الصحيحة: " + q.o[q.a];
+        $("gameFeedback").className = "feedback error";
+      }
+      [...$("gameChoices").querySelectorAll("button")].forEach(x=>x.disabled=true);
+      $("nextGameQuestionBtn").classList.remove("hidden");
+    });
+    $("gameChoices").appendChild(b);
+  });
+}
+
+function startMathDetectiveGame(){
+  gameResultSaved = false;
+  stopSpeedTimer();
+  $("gameTimer").classList.add("hidden");
+  const grade = $("grade").value === "2" ? "2" : "5";
+  gameModeTitle = "محقق الرياضيات 🔍";
+  const detectiveQuestions = {
+    2: [
+      {q:"وجدتُ الحل: ٢٦ + ١٧ = ٤٢. أين الخطأ؟",o:["الناتج الصحيح ٤٣","الناتج الصحيح ٤٢","الناتج الصحيح ٤٤"],a:0},
+      {q:"كتبت سارة: ٦٣ - ٢٨ = ٣٥. هل الحل صحيح؟",o:["نعم، الحل صحيح","لا، الناتج ٣٤","لا، الناتج ٣٦"],a:0},
+      {q:"قالت طالبة: في العدد ٧٤، الرقم ٧ في منزلة الآحاد. صححي الخطأ.",o:["٧ في منزلة العشرات","٤ في منزلة العشرات","لا يوجد خطأ"],a:0},
+      {q:"أكملت طالبة النمط: ١١، ١٤، ١٧، ٢٣. ما العدد المفقود؟",o:["٢٠","١٩","٢١"],a:0},
+      {q:"في جدول: القراءة يوم الأحد ٤ صفحات ويوم الاثنين ٧ صفحات. أي اليومين أكثر؟",o:["الأحد","الاثنين","متساويان"],a:1},
+      {q:"قالت طالبة إن ٣٨ + ٢٥ = ٥٣. ما الناتج الصحيح؟",o:["٦٣","٥٣","٦٢"],a:0}
+    ],
+    5: [
+      {q:"كتب طالب: قيمة الرقم ٦ في ٤٦٢٬١٠٠ هي ٦٠٠. صحح الخطأ.",o:["٦٠٬٠٠٠","٦٬٠٠٠","٦٠٠"],a:0},
+      {q:"وجدت طالبة: ٣٥٬٧٠٠ + ١٢٬٤٠٠ = ٤٧٬١٠٠. هل الحل صحيح؟",o:["نعم، الحل صحيح","لا، الناتج ٤٨٬١٠٠","لا، الناتج ٤٦٬١٠٠"],a:0},
+      {q:"كتب طالب: ٧ × ٩ = ٦٣. هل الحل صحيح؟",o:["نعم، الحل صحيح","لا، الناتج ٥٦","لا، الناتج ٧٢"],a:0},
+      {q:"وجدت طالبة: ١٥٦ ÷ ١٢ = ١٣. هل الحل صحيح؟",o:["نعم، الحل صحيح","لا، الناتج ١٢","لا، الناتج ١٤"],a:0},
+      {q:"قالت طالبة إن ١/٣ أكبر من ٢/٣. ما الصحيح؟",o:["٢/٣ أكبر من ١/٣","١/٣ أكبر من ٢/٣","الكسران متساويان"],a:0},
+      {q:"حل طالب المعادلة س + ٢٤ = ٥٠ وكتب س = ٢٦. هل الحل صحيح؟",o:["نعم، الحل صحيح","لا، س = ٢٤","لا، س = ٢٨"],a:0}
+    ]
+  };
+  gameQuestions = detectiveQuestions[grade].slice().sort(()=>Math.random()-.5);
+  gameIndex = 0;
+  gamePoints = 0;
+  gameLocked = false;
+  $("gameScore").textContent = "٠";
+  $("gamesArea").classList.remove("hidden");
+  $("gameFeedback").classList.add("hidden");
+  showGameQuestion();
+}
+
+function updateGameChoicesForGrade(){
+  const grade = $("grade").value;
+  const multiplicationButton = $("multiplicationGameBtn");
+  const quickButton = $("quickMathGameBtn");
+  if(grade === "2"){
+    multiplicationButton.classList.add("hidden");
+    quickButton.textContent = "🌟 ألعاب مهارات الصف الثاني";
+  } else {
+    multiplicationButton.classList.remove("hidden");
+    quickButton.textContent = "⚡ الحساب السريع";
+  }
+}
+$("openGamesBtn").addEventListener("click", ()=>{
+  updateGameChoicesForGrade();
+  $("gamesArea").classList.remove("hidden");
+  $("championshipPanel").classList.remove("hidden");
+  if($("grade").value === "2") startMathGame();
+  else startMultiplicationGame();
+});
+$("multiplicationGameBtn").addEventListener("click", startMultiplicationGame);
+$("quickMathGameBtn").addEventListener("click", startMathGame);
+$("numberRiddleGameBtn").addEventListener("click", startNumberRiddleGame);
+$("speedGameBtn").addEventListener("click", startSpeedGame);
+$("trueFalseGameBtn").addEventListener("click", startTrueFalseGame);
+$("mathDetectiveGameBtn").addEventListener("click", startMathDetectiveGame);
+$("grade").addEventListener("change", updateGameChoicesForGrade);
+updateGameChoicesForGrade();
+$("nextGameQuestionBtn").addEventListener("click", ()=>{gameIndex++;showGameQuestion();});
+$("closeGamesBtn").addEventListener("click", ()=>{stopSpeedTimer(); $("gameTimer").classList.add("hidden"); $("gamesArea").classList.add("hidden"); $("championshipPanel").classList.add("hidden"); $("championshipBoard").classList.add("hidden"); $("championshipFinal").classList.add("hidden");});
+
+
+// بطولة الرياضيات: تُحفظ محليًا، وتُرسل نتيجتها فقط إلى Google Sheets.
+let championshipQuestions = [];
+let championshipIndex = 0;
+let championshipPoints = 0;
+let championshipLocked = false;
+let championshipName = "";
+let championshipGrade = "2";
+
+function getChampionshipHistory(){
+  try {
+    const saved = JSON.parse(localStorage.getItem("mathLifeChampionship") || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch(e) { return []; }
+}
+function renderChampionshipHistory(){
+  const body = $("championshipResults");
+  body.innerHTML = "";
+  getChampionshipHistory().slice().reverse().slice(0,10).forEach(item=>{
+    const tr = document.createElement("tr");
+    [item.name, item.grade === "2" ? "الثاني" : "الخامس",
+     toArabicDigits(item.points) + " / ٥", item.points >= 4 ? "بطلة متميزة 🏆" : "مشاركة رائعة ⭐"
+    ].forEach(value=>{
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+function startChampionship(){
+  championshipName = $("championStudentName").value.trim();
+  if(!championshipName){
+    alert("اكتبي اسم الطالبة أولًا.");
+    $("championStudentName").focus();
+    return;
+  }
+  championshipGrade = $("grade").value === "2" ? "2" : "5";
+  // Pull questions only from the selected grade's curriculum-aligned game bank.
+  championshipQuestions = gameBank[championshipGrade].slice()
+    .sort(()=>Math.random()-.5).slice(0,5);
+  championshipIndex = 0;
+  championshipPoints = 0;
+  championshipLocked = false;
+  $("championshipScore").textContent = "٠";
+  $("championshipFinal").classList.add("hidden");
+  $("championshipBoard").classList.remove("hidden");
+  renderChampionshipQuestion();
+}
+function renderChampionshipQuestion(){
+  if(championshipIndex >= championshipQuestions.length){
+    finishChampionship();
+    return;
+  }
+  championshipLocked = false;
+  const q = championshipQuestions[championshipIndex];
+  $("championshipQuestion").textContent =
+    "السؤال " + toArabicDigits(championshipIndex+1) + " من ٥";
+  $("championshipPrompt").textContent = q.q;
+  $("championshipChoices").innerHTML = "";
+  $("championshipFeedback").classList.add("hidden");
+  $("championshipNextBtn").classList.add("hidden");
+  q.o.forEach((choice,index)=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = choice;
+    button.addEventListener("click",()=>{
+      if(championshipLocked) return;
+      championshipLocked = true;
+      if(index === q.a){
+        championshipPoints++;
+        $("championshipScore").textContent = toArabicDigits(championshipPoints);
+        $("championshipFeedback").textContent = "إجابة صحيحة! أحسنتِ يا بطلة 🌟";
+        $("championshipFeedback").className = "feedback success";
+      } else {
+        $("championshipFeedback").textContent =
+          "محاولة جميلة! الإجابة الصحيحة: " + q.o[q.a];
+        $("championshipFeedback").className = "feedback error";
+      }
+      [...$("championshipChoices").querySelectorAll("button")].forEach(b=>b.disabled=true);
+      $("championshipNextBtn").classList.remove("hidden");
+      $("championshipNextBtn").textContent =
+        championshipIndex === championshipQuestions.length-1 ? "عرض النتيجة 🏆" : "السؤال التالي";
+    });
+    $("championshipChoices").appendChild(button);
+  });
+}
+function finishChampionship(){
+  $("championshipBoard").classList.add("hidden");
+  const record = {
+    name: championshipName,
+    grade: championshipGrade,
+    points: championshipPoints,
+    date: new Date().toLocaleString("ar-SA")
+  };
+  const history = getChampionshipHistory();
+  history.push(record);
+  localStorage.setItem("mathLifeChampionship", JSON.stringify(history));
+  sendGameResult(championshipName, championshipGrade, "بطولة الرياضيات", championshipPoints, championshipQuestions.length);
+  const title = championshipPoints === 5 ? "بطلة الرياضيات المتألقة 🏆" :
+    championshipPoints >= 3 ? "نجمة الرياضيات ⭐" : "مشاركة رائعة 🌷";
+  $("championshipFinal").textContent =
+    "أحسنتِ يا " + championshipName + "! " + title +
+    " نتيجتكِ: " + toArabicDigits(championshipPoints) + " من ٥ نقاط.";
+  $("championshipFinal").className = "feedback success";
+  renderChampionshipHistory();
+}
+$("startChampionshipBtn").addEventListener("click", startChampionship);
+$("championshipNextBtn").addEventListener("click",()=>{
+  championshipIndex++;
+  renderChampionshipQuestion();
+});
+renderChampionshipHistory();
 
 updateChapters();
 </script>
